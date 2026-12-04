@@ -41,8 +41,9 @@ RUN apt-get -qq -y update \
 USER $BUILD_USER_ID
 WORKDIR $BUILD_ROOT
 
-RUN curl -sSL "https://downloads.openwrt.org/releases/${OPENWRT_RELEASE}/targets/${OPENWRT_TARGET}/${OPENWRT_SUBTARGET}/openwrt-imagebuilder-${OPENWRT_RELEASE}-${OPENWRT_TARGET}-${OPENWRT_SUBTARGET}.Linux-x86_64.tar.xz" \
-        | tar --strip-components=1 -Jxf -
+RUN curl -sSL "https://archive.openwrt.org/releases/${OPENWRT_RELEASE}/targets/${OPENWRT_TARGET}/${OPENWRT_SUBTARGET}/openwrt-imagebuilder-${OPENWRT_RELEASE}-${OPENWRT_TARGET}-${OPENWRT_SUBTARGET}.Linux-x86_64.tar.xz" \
+        | tar --strip-components=1 -Jxf - \
+    && sed -i 's/downloads\.openwrt\.org/archive.openwrt.org/g' repositories.conf
 
 # This allows the Makefile to bust the layer cache to get updated packages...
 RUN echo "Building..."  # __CACHE_BUSTER__
@@ -54,7 +55,7 @@ COPY --chown=$BUILD_USER_ID:$BUILD_USER_ID custom-packages.txt disabled-services
 # To avoid sticking with stale versions of those packages, and other packages that depend upon them,
 # they must be excluded from the list so they're pulled in (automatically) as dependencies instead.
 #
-RUN curl -sSL "https://downloads.openwrt.org/releases/${OPENWRT_RELEASE}/targets/${OPENWRT_TARGET}/${OPENWRT_SUBTARGET}/openwrt-${OPENWRT_RELEASE}-${OPENWRT_TARGET}-${OPENWRT_SUBTARGET}.manifest" \
+RUN curl -sSL "https://archive.openwrt.org/releases/${OPENWRT_RELEASE}/targets/${OPENWRT_TARGET}/${OPENWRT_SUBTARGET}/openwrt-${OPENWRT_RELEASE}-${OPENWRT_TARGET}-${OPENWRT_SUBTARGET}.manifest" \
         | awk '{print $1}' | grep -v '^libwolfssl' > default-packages.txt \
     && make image PROFILE="$OPENWRT_PROFILE" \
                PACKAGES="$(cat default-packages.txt custom-packages.txt | sed 's/#.*//g; s/ *//g' | sort -u | xargs)" \
